@@ -29,3 +29,10 @@ test('incremental partial failures and rate limits are visible without exposing 
   assert.equal(empty.result().state, 'completed');
   assert.equal(JSON.stringify(empty.result()).includes('private'), false);
 });
+test('privacy consent rejection blocks further unattended attempts', () => {
+  const o = observe('history');
+  o.line('上传失败: 错误: The user is from CN location, but did not provide Privacy Consent');
+  assert.equal(o.blocked, true);
+  assert.equal(o.result().state, 'blocked');
+  assert.equal(o.result().reason, 'global_privacy_consent_required');
+});

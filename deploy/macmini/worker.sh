@@ -18,6 +18,15 @@ while :; do
   code=0
   wait "$child" || code=$?
   child=
+  if [ "$code" -eq 78 ]; then
+    echo "$(date -u +%FT%TZ) phase=$phase blocked=global_privacy_consent_required; no further requests until restarted"
+    while :; do
+      sleep 3600 &
+      child=$!
+      wait "$child" || :
+      child=
+    done
+  fi
   if [ "$code" -eq 0 ]; then
     echo "$(date -u +%FT%TZ) phase=$phase completed"
     delay=300

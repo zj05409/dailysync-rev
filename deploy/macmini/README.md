@@ -28,6 +28,16 @@ This runner treats missing summaries or reported per-item failures as failures,
 even when upstream returns exit code zero. It never falls back to China password
 login or invokes the upstream Bark notification entry points.
 
+If the global account rejects uploads for missing privacy consent, the runner
+stops making requests and waits for a manual restart. Complete the consent
+yourself on Garmin's website before restarting; the runner never accepts terms
+or modifies account location or consent settings.
+
 Check with `node --test deploy/macmini/run.test.cjs` and
 `sh -n deploy/macmini/worker.sh`. Stop or resume with `docker stop` / `docker start`.
 Docker must be running and the Mac must be awake for synchronization to run.
+
+To start Docker at macOS login without changing Docker's preferences, copy
+`local.garmin-sync.docker-autostart.plist` to `~/Library/LaunchAgents/`, then
+load it with `launchctl bootstrap gui/$(id -u) <absolute-path-to-plist>`.
+This opens the installed Docker app at login; it does not prevent Mac sleep.

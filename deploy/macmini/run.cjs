@@ -7,9 +7,12 @@ function observe(phase) {
   const state = { phase, state: 'running', startedAt: new Date().toISOString() };
   let completed = false;
   let limited = false;
+  let blocked = false;
   return {
     state,
+    get blocked() { return blocked; },
     line(text) {
+      blocked ||= text.includes('did not provide Privacy Consent');
       limited ||= /HTTP 429|status code 429|Too Many Requests/i.test(text);
       let m = text.match(/迁移进度\].*?(\d+)\/(\d+) \(/);
       if (m) Object.assign(state, { processed: +m[1], totalEstimate: +m[2] });
@@ -39,7 +42,8 @@ function observe(phase) {
     },
     result(exitCode = 0) {
       const ok = completed && !state.failed && !exitCode;
-      return { ...state, state: ok ? 'completed' : 'failed', rateLimited: limited };
+      return { ...state, state: blocked ? 'blocked' : ok ? 'completed' : 'failed', rateLimited: limited,
+        ...(blocked ? { reason: 'global_privacy_consent_required' } : {}) };
     },
   };
 }
@@ -68,9 +72,11 @@ async function main(phase) {
   for (const method of ['log', 'warn', 'error']) {
     const original = console[method].bind(console);
     console[method] = (...args) => {
+      const wasBlocked = observer.blocked;
       observer.line(util.format(...args));
       save(observer.state);
       original(...args);
+      if (!wasBlocked && observer.blocked) throw new Error('Global privacy consent required');
     };
   }
   save(observer.state);
@@ -91,7 +97,7 @@ async function main(phase) {
   }
   const result = observer.result(process.exitCode || 0);
   save(result);
-  process.exitCode = result.state === 'completed' ? 0 : result.rateLimited ? 75 : 1;
+  process.exitCode = result.state === 'blocked' ? 78 : result.state === 'completed' ? 0 : result.rateLimited ? 75 : 1;
 }
 
 module.exports = { observe };
